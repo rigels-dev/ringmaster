@@ -9,7 +9,7 @@ import (
 )
 
 type ProviderConfig struct {
-	Type      string `toml:"type,omitempty"` // "openai" (default), "anthropic", "claude_subscription"
+	Type      string `toml:"type,omitempty"` // "openai" (default), "anthropic", "claude_subscription", "antigravity"
 	BaseURL   string `toml:"base_url,omitempty"`
 	APIKeyEnv string `toml:"api_key_env,omitempty"`
 }
@@ -139,12 +139,12 @@ func Validate(cfg *Config) error {
 		if pType == "" {
 			pType = "openai"
 		}
-		if pType != "openai" && pType != "anthropic" && pType != "claude_subscription" && pType != "claude_sub" {
-			return fmt.Errorf("validation error [providers.%s.type]: invalid provider type '%s', must be 'openai', 'anthropic', or 'claude_subscription'", pName, p.Type)
+		if pType != "openai" && pType != "anthropic" && !IsLocalCLIProvider(pType) {
+			return fmt.Errorf("validation error [providers.%s.type]: invalid provider type '%s', must be 'openai', 'anthropic', 'claude_subscription' or 'antigravity'", pName, p.Type)
 		}
 
-		if pType == "claude_subscription" || pType == "claude_sub" {
-			continue // Claude subscription uses local claude credentials, no baseURL required
+		if IsLocalCLIProvider(pType) {
+			continue // runs a locally logged-in CLI (claude, agy): no base URL or key
 		}
 
 		if p.BaseURL == "" {
@@ -322,4 +322,25 @@ func LoadFile(path string) (*Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// IsLocalCLIProvider reports whether a provider type runs a CLI agent that is
+// logged in on this machine (Claude Code, Antigravity's agy) instead of
+// calling an HTTP API: it needs no base URL or API key.
+func IsLocalCLIProvider(providerType string) bool {
+	switch providerType {
+	case "claude_subscription", "claude_sub", "claude-subscription", "antigravity", "agy":
+		return true
+	}
+	return false
+}
+
+// LocalCLIProviderLabel describes where a local CLI provider runs, for lists
+// that show a base URL.
+func LocalCLIProviderLabel(providerType string) string {
+	switch providerType {
+	case "antigravity", "agy":
+		return "local (agy cli / google login)"
+	}
+	return "local (claude-cli / subscription)"
 }

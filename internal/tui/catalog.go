@@ -96,6 +96,22 @@ var popularProviders = []ProviderOption{
 		},
 	},
 	{
+		ID:          "antigravity",
+		Name:        "Google Antigravity",
+		Description: "The agy CLI, logged in with your Google account",
+		AuthMethods: []AuthMethodOption{
+			{
+				ID:          "agy_cli",
+				Label:       "Reuse the agy login on this host",
+				Description: "Runs the local agy CLI (log in first by running 'agy' once)",
+				Type:        "antigravity",
+				BaseURL:     "",
+				DefaultEnv:  "",
+				NeedsInput:  false,
+			},
+		},
+	},
+	{
 		ID:          "openrouter",
 		Name:        "OpenRouter",
 		Description: "Unified gateway to Claude, Llama, Gemini, etc.",

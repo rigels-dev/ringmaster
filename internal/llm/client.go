@@ -48,7 +48,7 @@ type ChatRequest struct {
 	Tools       []ToolDefinition `json:"tools,omitempty"`
 	Temperature *float64         `json:"temperature,omitempty"`
 
-	// Agentic providers (claude_subscription) run their own tools instead of Tools:
+	// Agentic providers (claude_subscription, antigravity) run their own tools instead of Tools:
 	// WorkDir is the workspace they operate in, AllowedCommands the shell commands they may run.
 	WorkDir         string   `json:"-"`
 	AllowedCommands []string `json:"-"`
@@ -122,6 +122,8 @@ func NewProvider(providerType, baseURL, apiKeyEnv string) Provider {
 		return NewAnthropicClient(baseURL, apiKeyEnv)
 	case "claude_subscription", "claude_sub", "claude-subscription":
 		return NewClaudeSubscriptionClient()
+	case "antigravity", "agy":
+		return NewAntigravityClient()
 	default:
 		return NewClient(baseURL, apiKeyEnv)
 	}

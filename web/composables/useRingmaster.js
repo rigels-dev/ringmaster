@@ -1,4 +1,5 @@
 import { statusLabel } from '~/utils/status'
+import { isLocalCliType } from '~/utils/providers'
 import { stepsOfMessages, readyToPlan } from '~/utils/chatSteps'
 
 import { ref, computed, watch } from 'vue'
@@ -74,7 +75,7 @@ function createRingmaster() {
 
   const isProviderFormValid = computed(() => {
     if (!newProv.value.id.trim()) return false
-    if (newProv.value.type === 'claude_subscription') return true
+    if (isLocalCliType(newProv.value.type)) return true
     return Boolean(newProv.value.base_url.trim() && newProv.value.api_key_env.trim())
   })
 
@@ -612,7 +613,7 @@ function createRingmaster() {
   }
 
   function handleTypeChange() {
-    if (newProv.value.type === 'claude_subscription') {
+    if (isLocalCliType(newProv.value.type)) {
       newProv.value.base_url = ''
       newProv.value.api_key_env = ''
     }

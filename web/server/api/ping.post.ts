@@ -22,6 +22,20 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  if (type === 'antigravity' || type === 'agy') {
+    const { runCommand, ringmasterBinPath } = await import('../utils/ringmaster')
+    try {
+      // A real one-line run through Ringmaster, which runs agy under its guard:
+      // proves agy is installed, logged in and can answer
+      const args = ['chat-once', '--type', 'antigravity', '--timeout', '55s']
+      if (body.model) args.push('--model', body.model)
+      const { stdout } = await runCommand(ringmasterBinPath(), args, { input: 'Respond with PONG', timeout: 60000 })
+      return { ok: true, latency_ms: Date.now() - start, message: `agy answered${body.model ? ` (${body.model})` : ''}: ${stdout.trim()}` }
+    } catch (err: any) {
+      return { ok: false, latency_ms: Date.now() - start, error: `agy failed: ${err?.stderr?.trim() || err?.message}` }
+    }
+  }
+
   let apiKey = ''
   if (api_key_env) {
     if (api_key_env.startsWith('sk-') || api_key_env.length > 20) {

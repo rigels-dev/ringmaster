@@ -143,6 +143,13 @@ func (m ConfigModel) updatePickAuthMethod(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, textinput.Blink
 		}
 
+		if method.Type == "antigravity" {
+			if _, err := exec.LookPath("agy"); err != nil {
+				m.statusMsg = "agy is not installed or not in PATH. Install Google Antigravity's CLI, run 'agy' once to log in, then try again."
+				return m, nil
+			}
+		}
+
 		if method.NeedsInput {
 			m.initProviderInputs(providerKey, p)
 			m.mode = modeAddProvider

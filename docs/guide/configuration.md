@@ -17,6 +17,9 @@ A config left next to an older install (`<install>/ringmaster.toml`) is copied t
 [providers.claude_sub]
 type = "claude_subscription"          # uses your local Claude Code login
 
+[providers.antigravity]
+type = "antigravity"                  # uses your local agy (Google Antigravity) login
+
 [providers.openrouter]
 type = "openai"
 base_url = "https://openrouter.ai/api/v1"
@@ -58,12 +61,14 @@ Most providers speak the OpenAI API, so they use the type *OpenAI-compatible*:
 | vLLM (local) | OpenAI-compatible | `http://localhost:8000/v1` |
 | Anthropic API | Claude API | `https://api.anthropic.com/v1` (the default) |
 | Claude subscription | Claude Subscription | none: uses your local Claude Code login |
+| Google Antigravity | Google Antigravity | none: uses your local `agy` login |
 
 Any other service with an OpenAI-compatible `/chat/completions` endpoint works the same way. A trailing `/` on the base URL does not matter.
 
 A few provider notes:
 
 - **Google Gemini.** Use a key from [Google AI Studio](https://aistudio.google.com) (it starts with `AIza`); a Vertex AI key does not work on this endpoint. Gemini lists its models with a `models/` prefix (`models/gemini-...`), which is how they appear in the list. The free tier allows few requests per minute, so run fewer tasks in parallel (`ringmaster run -p 1`) if you see HTTP 429.
+- **Google Antigravity.** Install Antigravity's CLI and run `agy` once to log in with your Google account; Ringmaster then runs `agy` in print mode, like the Claude subscription runs `claude`. The model list is what your login offers (Gemini and others, e.g. `Gemini 4 Neon (High)`). A worker on `agy` is confined by a hook Ringmaster adds for the length of each run (see [safety](safety.md#guardrails-for-workers)).
 - **Automatons need tool calling.** A worker reads and edits files through tools, so pick models that support function calling and keep **Tool calling** on. The master does not need it.
 
 ### API keys
@@ -76,7 +81,7 @@ export GEMINI_API_KEY="AIza..."
 
 The field also accepts the key itself: a value that starts with `sk-`, or that names no environment variable that is set, is used as the key. That is convenient for a quick test, but the key is then stored in plain text in the fleet config, and is sent to the web UI, which hides it behind dots but can reveal it. Prefer a variable name: the key then stays out of the file and out of the UI.
 
-Supported provider types, in short: OpenAI-compatible APIs, the Anthropic API, and a local Claude subscription through the Claude Code CLI (`claude`, logged in).
+Supported provider types, in short: OpenAI-compatible APIs, the Anthropic API, a local Claude subscription through the Claude Code CLI (`claude`, logged in), and Google Antigravity through its CLI (`agy`, logged in; type `antigravity`).
 
 ## Project manifest
 
