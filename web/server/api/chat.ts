@@ -1,6 +1,6 @@
 import path from 'node:path'
 import fs from 'node:fs'
-import { rootTomlPath, resolveProjectDir, runCommand } from '../utils/ringmaster'
+import { ringmasterBinPath, rootTomlPath, resolveProjectDir, runCommand } from '../utils/ringmaster'
 import { finishedWorkNote, projectFilesNote, finishedStepCount, currentPlanFinished } from '../utils/chat'
 import { conversationForMaster } from '../../utils/chatSteps.js'
 
@@ -147,7 +147,21 @@ Format with clean markdown.` + (finishedWork ? `\n\n${finishedWork}` : '')
           // Prompt goes over stdin, so no quoting or temp file is needed
           const { stdout } = await runCommand('claude', args, { input: fullPrompt, timeout: 90000 })
           replyText = stdout.trim()
-        } 
+        }
+        // Google Antigravity's agy CLI: run through Ringmaster, which keeps it
+        // out of the project (agy always has file and shell tools)
+        else if (provType === 'antigravity' || provType === 'agy') {
+          let conversationContext = ''
+          for (const m of convMessages.slice(1)) {
+            conversationContext += `${m.role === 'user' ? 'User' : 'Ringmaster Master'}: ${m.content}\n\n`
+          }
+          conversationContext += `Ringmaster Master:`
+
+          const args = ['chat-once', '--type', 'antigravity', '--system', systemPrompt, '--timeout', '170s']
+          if (masterModel) args.push('--model', masterModel)
+          const { stdout } = await runCommand(ringmasterBinPath(), args, { input: conversationContext, timeout: 180000 })
+          replyText = stdout.trim()
+        }
         // 2. If provider is Anthropic direct API
         else if (provType === 'anthropic') {
           const ep = (provBaseURL || 'https://api.anthropic.com/v1').replace(/\/+$/, '') + '/messages'

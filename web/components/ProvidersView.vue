@@ -37,6 +37,7 @@
                   <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Ollama and others)</option>
                   <option value="anthropic">Claude API (Anthropic Messages API)</option>
                   <option value="claude_subscription">Claude Subscription (Local Claude CLI / OAuth)</option>
+                  <option value="antigravity">Google Antigravity (Local agy CLI / Google login)</option>
                 </select>
               </div>
 
@@ -44,9 +45,9 @@
                 <label class="block text-xs text-zinc-400 mb-1">Base URL</label>
                 <input 
                   v-model="newProv.base_url" 
-                  :disabled="newProv.type === 'claude_subscription'"
+                  :disabled="isLocalCliType(newProv.type)"
                   type="text" 
-                  :placeholder="newProv.type === 'claude_subscription' ? '(Not needed - uses local Claude CLI)' : 'The API base URL, e.g. https://api.openai.com/v1'" 
+                  :placeholder="isLocalCliType(newProv.type) ? `(Not needed - uses the local ${newProv.type === 'antigravity' ? 'agy' : 'Claude'} CLI)` : 'The API base URL, e.g. https://api.openai.com/v1'" 
                   class="w-full bg-slate-inner border border-steel text-parchment text-body px-3 py-2 rounded focus:outline-none focus:border-gear-gold disabled:opacity-40 disabled:cursor-not-allowed"
                 />
               </div>
@@ -56,9 +57,9 @@
                 <div class="relative flex items-center">
                   <input 
                     v-model="newProv.api_key_env" 
-                    :disabled="newProv.type === 'claude_subscription'"
+                    :disabled="isLocalCliType(newProv.type)"
                     :type="showApiKey ? 'text' : 'password'" 
-                    :placeholder="newProv.type === 'claude_subscription' ? '(Not needed - uses ~/.claude/ credentials)' : 'e.g. OPENAI_API_KEY'" 
+                    :placeholder="isLocalCliType(newProv.type) ? `(Not needed - uses ${newProv.type === 'antigravity' ? 'the agy login' : '~/.claude/ credentials'})` : 'e.g. OPENAI_API_KEY'" 
                     class="w-full bg-slate-inner border border-steel text-parchment text-body px-3 py-2 pr-9 rounded focus:outline-none focus:border-gear-gold disabled:opacity-40 disabled:cursor-not-allowed tracking-widest font-mono"
                   />
                   <button 
@@ -321,6 +322,7 @@
 </template>
 
 <script setup>
+import { isLocalCliType } from '~/utils/providers'
 const {
   providersData,
   newProv,

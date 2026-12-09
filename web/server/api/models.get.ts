@@ -1,5 +1,6 @@
+import path from 'node:path'
 import fs from 'node:fs'
-import { rootTomlPath } from '../utils/ringmaster'
+import { rootTomlPath, runCommand } from '../utils/ringmaster'
 
 function escapeRegex(str: string) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -59,6 +60,11 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // 2. Google Antigravity (local agy CLI): the models its login can use
+  if (pType === 'antigravity' || pType === 'agy') {
+    return { ok: true, provider: providerId, type: pType, models: await agyModels() }
+  }
+
   // 3. OpenAI / 9router / Ollama / OpenRouter Live Fetch
   let apiKey = ''
   if (apiEnv) {
@@ -113,3 +119,32 @@ export default defineEventHandler(async (event) => {
     }
   }
 })
+
+// agy prints the models this login can use when given one it does not know,
+// before calling any model.
+async function agyModels(): Promise<Array<{ id: string; name: string }>> {
+  const fallback = ['Gemini 4 Neon (High)', 'Gemini 4 Neon (Medium)', 'Gemini 4 Carbon (Medium)', 'Gemini 4 Hydrogen (Medium)']
+  let out = ''
+  try {
+    // In an empty directory, in case a future agy ever accepts the name
+    const os = await import('node:os')
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ringmaster-agy-models-'))
+    try {
+      await runCommand('agy', ['--model', 'ringmaster-list-models', '-p', 'x'], { cwd: dir, timeout: 15000 })
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  } catch (err: any) {
+    out = `${err?.stdout || ''}\n${err?.stderr || ''}`
+  }
+  const lines = out.split('\n')
+  const start = lines.findIndex(l => l.trim().startsWith('Available models:'))
+  const ids: string[] = []
+  if (start >= 0) {
+    for (const line of lines.slice(start + 1)) {
+      if (!line.startsWith(' ') || !line.trim()) break
+      ids.push(line.trim())
+    }
+  }
+  return (ids.length ? ids : fallback).map(id => ({ id, name: id }))
+}

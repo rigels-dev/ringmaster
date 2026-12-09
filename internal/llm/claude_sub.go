@@ -31,46 +31,7 @@ func (c *ClaudeSubscriptionClient) Chat(ctx context.Context, model string, req C
 		c.CLIPath = cliPath
 	}
 
-	var systemPrompt string
-	var conversation strings.Builder
-
-	for _, m := range req.Messages {
-		if strings.ToLower(m.Role) == "system" {
-			if systemPrompt != "" {
-				systemPrompt += "\n\n"
-			}
-			systemPrompt += m.Content
-			continue
-		}
-
-		if m.ToolCallID != "" {
-			conversation.WriteString(fmt.Sprintf("\n[Tool Output %s]:\n%s\n", m.ToolCallID, m.Content))
-			continue
-		}
-
-		if len(m.ToolCalls) > 0 {
-			conversation.WriteString(fmt.Sprintf("\n[Assistant Tool Calls]:\n"))
-			for _, tc := range m.ToolCalls {
-				conversation.WriteString(fmt.Sprintf("- %s: %s\n", tc.Function.Name, tc.Function.Arguments))
-			}
-			if m.Content != "" {
-				conversation.WriteString(m.Content + "\n")
-			}
-			continue
-		}
-
-		roleLabel := strings.ToUpper(m.Role)
-		if roleLabel == "USER" {
-			conversation.WriteString(fmt.Sprintf("\nUser:\n%s\n", m.Content))
-		} else {
-			conversation.WriteString(fmt.Sprintf("\nAssistant:\n%s\n", m.Content))
-		}
-	}
-
-	promptText := strings.TrimSpace(conversation.String())
-	if promptText == "" {
-		promptText = "Hello"
-	}
+	systemPrompt, promptText := flattenMessages(req.Messages)
 
 	// Workers stream events so their progress is visible while they run; a
 	// plain chat (e.g. the master planner) just waits for the single result.
@@ -137,7 +98,7 @@ func (c *ClaudeSubscriptionClient) Chat(ctx context.Context, model string, req C
 	cmd := exec.CommandContext(ctx, c.CLIPath, args...)
 	cmd.Dir = req.WorkDir
 	if req.WorkDir != "" && req.CommandEnv != nil {
-		cmd.Env = claudeWorkerEnv(req.CommandEnv, os.Environ())
+		cmd.Env = cliWorkerEnv(req.CommandEnv, os.Environ(), claudeCLIEnvPrefixes)
 	}
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
@@ -335,12 +296,56 @@ func (s *streamEvents) summarizeInput(input json.RawMessage) string {
 // and settings (CLAUDE_CONFIG_DIR, CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_BASE_URL, ...).
 var claudeCLIEnvPrefixes = []string{"CLAUDE_", "ANTHROPIC_"}
 
-// claudeWorkerEnv is the environment for a Claude Code worker: the filtered
-// command environment, plus the CLI's own variables from the full one. The CLI
-// runs the worker's shell commands itself and hands them everything it was
-// started with, so this is the only place to keep the rest of the caller's
-// environment (cloud keys, database URLs) away from those commands.
-func claudeWorkerEnv(commandEnv, full []string) []string {
+// flattenMessages turns a conversation into what a CLI agent takes: the
+// system messages joined, and the rest as one prompt text.
+func flattenMessages(messages []Message) (systemPrompt, prompt string) {
+	var conversation strings.Builder
+	for _, m := range messages {
+		if strings.ToLower(m.Role) == "system" {
+			if systemPrompt != "" {
+				systemPrompt += "\n\n"
+			}
+			systemPrompt += m.Content
+			continue
+		}
+
+		if m.ToolCallID != "" {
+			conversation.WriteString(fmt.Sprintf("\n[Tool Output %s]:\n%s\n", m.ToolCallID, m.Content))
+			continue
+		}
+
+		if len(m.ToolCalls) > 0 {
+			conversation.WriteString("\n[Assistant Tool Calls]:\n")
+			for _, tc := range m.ToolCalls {
+				conversation.WriteString(fmt.Sprintf("- %s: %s\n", tc.Function.Name, tc.Function.Arguments))
+			}
+			if m.Content != "" {
+				conversation.WriteString(m.Content + "\n")
+			}
+			continue
+		}
+
+		if strings.ToUpper(m.Role) == "USER" {
+			conversation.WriteString(fmt.Sprintf("\nUser:\n%s\n", m.Content))
+		} else {
+			conversation.WriteString(fmt.Sprintf("\nAssistant:\n%s\n", m.Content))
+		}
+	}
+
+	prompt = strings.TrimSpace(conversation.String())
+	if prompt == "" {
+		prompt = "Hello"
+	}
+	return systemPrompt, prompt
+}
+
+// cliWorkerEnv is the environment for a CLI agent worker: the filtered
+// command environment, plus the CLI's own variables (those starting with one
+// of prefixes) from the full one. The CLI runs the worker's shell commands
+// itself and hands them everything it was started with, so this is the only
+// place to keep the rest of the caller's environment (cloud keys, database
+// URLs) away from those commands.
+func cliWorkerEnv(commandEnv, full, prefixes []string) []string {
 	env := append([]string(nil), commandEnv...)
 	have := make(map[string]bool, len(env))
 	for _, kv := range env {
@@ -352,7 +357,7 @@ func claudeWorkerEnv(commandEnv, full []string) []string {
 		if have[name] {
 			continue
 		}
-		for _, prefix := range claudeCLIEnvPrefixes {
+		for _, prefix := range prefixes {
 			if strings.HasPrefix(name, prefix) {
 				env = append(env, kv)
 				break

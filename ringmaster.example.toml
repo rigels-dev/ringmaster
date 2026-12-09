@@ -3,6 +3,10 @@
 [providers.claude_subscription]
 type = "claude_subscription"
 
+# Google Antigravity's CLI (agy), logged in with your Google account
+# [providers.antigravity]
+# type = "antigravity"
+
 [providers.openai]
 type = "openai"
 base_url = "https://api.openai.com/v1"

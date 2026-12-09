@@ -10,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/cobra"
+	"ringmaster/internal/config"
 	"ringmaster/internal/llm"
 	"ringmaster/internal/registry"
 	"ringmaster/internal/storage"
@@ -85,8 +86,8 @@ var agentsListCmd = &cobra.Command{
 			}
 
 			baseURLDisplay := p.BaseURL
-			if pType == "claude_subscription" || pType == "claude_sub" {
-				baseURLDisplay = "local (claude-cli / oauth)"
+			if config.IsLocalCLIProvider(pType) {
+				baseURLDisplay = config.LocalCLIProviderLabel(pType)
 			}
 
 			fmt.Printf("%-18s %-15s %-12s %-30s %-24s %-10s %-12s\n",

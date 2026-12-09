@@ -61,6 +61,6 @@ Releases are named `v{major}.{mid}.{minor}-{codename}`. Codenames are stars in a
 - git 2.38 or newer
 - Node.js 22 or newer for the web UI (the CLI does not need it)
 - Go 1.27 or newer, only to build from source
-- Optional: the Claude Code CLI (`claude`, logged in) for Claude-subscription agents, and whatever your tasks' acceptance commands need (Docker, Python, …)
+- Optional: the Claude Code CLI (`claude`, logged in) for Claude-subscription agents, Google Antigravity's CLI (`agy`, logged in) for Antigravity agents, and whatever your tasks' acceptance commands need (Docker, Python, …)
 
 The install script accepts `RINGMASTER_VERSION` (e.g. `v0.2.0-bellatrix`) to pick a release, and `RINGMASTER_HOME` / `RINGMASTER_BIN_DIR` to change where it installs (default `~/.local/share/ringmaster`, linked into `~/.local/bin`).

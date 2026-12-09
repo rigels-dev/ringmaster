@@ -44,17 +44,17 @@ func (m *ConfigModel) initProviderInputs(name string, p config.ProviderConfig) {
 	if pType == "" {
 		pType = "openai"
 	}
-	m.inputs[1].Placeholder = "openai | anthropic | claude_subscription"
+	m.inputs[1].Placeholder = "openai | anthropic | claude_subscription | antigravity"
 	m.inputs[1].SetValue(pType)
 	m.inputs[1].Prompt = "Type:          "
 
 	m.inputs[2] = textinput.New()
-	m.inputs[2].Placeholder = "e.g. http://localhost:11434/v1 (optional for claude_sub)"
+	m.inputs[2].Placeholder = "e.g. http://localhost:11434/v1 (not used by claude_sub, antigravity)"
 	m.inputs[2].SetValue(p.BaseURL)
 	m.inputs[2].Prompt = "Base URL:      "
 
 	m.inputs[3] = textinput.New()
-	m.inputs[3].Placeholder = "e.g. OPENROUTER_API_KEY (optional for local/claude_sub)"
+	m.inputs[3].Placeholder = "e.g. OPENROUTER_API_KEY (not used by local, claude_sub, antigravity)"
 	m.inputs[3].SetValue(p.APIKeyEnv)
 	m.inputs[3].Prompt = "API Key Env:   "
 
@@ -163,7 +163,7 @@ func (m *ConfigModel) submitForm() (tea.Model, tea.Cmd) {
 			m.statusMsg = "Provider name is required!"
 			return m, nil
 		}
-		if pType != "claude_subscription" && pType != "claude_sub" && baseURL == "" {
+		if !config.IsLocalCLIProvider(pType) && baseURL == "" {
 			if pType == "anthropic" {
 				baseURL = "https://api.anthropic.com/v1"
 			} else if name == "openai" {

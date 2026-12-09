@@ -124,3 +124,20 @@ func findSubstring(s, substr string) bool {
 	}
 	return false
 }
+
+// A local CLI provider (claude, agy) needs no base URL or key.
+func TestValidateLocalCLIProviders(t *testing.T) {
+	for _, typ := range []string{"claude_subscription", "antigravity", "agy"} {
+		cfg := DefaultConfig()
+		cfg.Providers = map[string]ProviderConfig{"local": {Type: typ}}
+		cfg.Agents = map[string]AgentConfig{
+			"master": {Provider: "local", Model: "m", Role: "master"},
+			"worker": {Provider: "local", Model: "m", Role: "worker"},
+		}
+		cfg.Routing.DefaultMaster = "master"
+		cfg.Routing.DefaultWorker = "worker"
+		if err := Validate(cfg); err != nil {
+			t.Errorf("%s: %v", typ, err)
+		}
+	}
+}

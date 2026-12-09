@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"ringmaster/internal/config"
 )
 
 func (m ConfigModel) View() string {
@@ -361,8 +363,8 @@ func (m ConfigModel) viewList(b *strings.Builder) {
 					pType = "openai"
 				}
 				displayURL := p.BaseURL
-				if pType == "claude_subscription" || pType == "claude_sub" {
-					displayURL = "local (claude-cli / subscription)"
+				if config.IsLocalCLIProvider(pType) {
+					displayURL = config.LocalCLIProviderLabel(pType)
 				}
 
 				row := fmt.Sprintf("%-18s %-20s %-38s %-18s", name, pType, displayURL, p.APIKeyEnv)
