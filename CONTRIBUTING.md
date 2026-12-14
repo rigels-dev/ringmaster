@@ -21,7 +21,7 @@ Open an issue with the **Feature request** form and describe the problem you wan
 
 ## Development setup
 
-You need Go 1.27+, Node.js 22+ and git 2.38+, on Linux or macOS.
+You need Go 1.27+, Node.js 22+ and git 2.38+, on Linux, macOS or Windows.
 
 ```bash
 git clone https://github.com/rigels-dev/ringmaster.git
@@ -38,13 +38,15 @@ The code is laid out as:
 - `web/`: the web UI (Nuxt);
 - `tests/e2e/`: end-to-end tests against a mock provider (`tests/mockserver/`).
 
+On Windows, work in Git Bash (from Git for Windows) or put Git's `usr\bin` folder on your PATH: many tests run `sh`, `echo` and `true`, and stand-in CLIs in tests are shell scripts (see `internal/testutil/fakecli`). Write tests with `filepath.Join`, not hand-built `/` paths; `internal/testutil` has helpers for symlinks and permission bits, which Windows handles differently.
+
 If you installed npm packages through a mirror, run `make lockfile` before committing so `web/package-lock.json` points at the public registry; CI rejects it otherwise.
 
 ## Pull requests
 
 1. Branch from `main`, named for the change: `feat/…`, `fix/…`, `docs/…`, `test/…`, `refactor/…`, `chore/…`.
 2. Keep a pull request to one change, with tests for new behaviour or a fixed bug.
-3. Make sure `make test` and `make test-web` pass; CI runs them on Linux and macOS, and checks that the Windows build compiles and starts.
+3. Make sure `make test` and `make test-web` pass; CI runs them on Linux, macOS and Windows.
 4. Write commit messages in the conventional style (`fix: keep workers in their worktree`).
 5. Update the docs in `README.md` or `docs/guide/` when behaviour a user can see changes.
 

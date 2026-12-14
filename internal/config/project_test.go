@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ringmaster/internal/testutil"
 )
 
 // A project manifest never contributes providers or agents, even if someone
@@ -124,7 +126,7 @@ func TestGlobalConfigLocationAndMigration(t *testing.T) {
 	if err != nil || moved != user {
 		t.Fatalf("migrate: %q, %v", moved, err)
 	}
-	if fi, err := os.Stat(user); err != nil || fi.Mode().Perm() != 0600 {
+	if fi, err := os.Stat(user); err != nil || (testutil.UnixPermissions() && fi.Mode().Perm() != 0600) {
 		t.Errorf("migrated config should be private (0600): %v %v", fi, err)
 	}
 	if got := GlobalConfigPath(); got != user {
@@ -155,7 +157,7 @@ func TestSaveFileCreatesPrivateConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi.Mode().Perm() != 0600 {
+	if testutil.UnixPermissions() && fi.Mode().Perm() != 0600 {
 		t.Errorf("config mode = %v, want 0600", fi.Mode().Perm())
 	}
 }

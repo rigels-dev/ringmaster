@@ -37,23 +37,42 @@ jobs:
       - name: Web build
         run: make web
 
-  # Windows builds are experimental: check that they compile and start, and
-  # that the PowerShell installer parses. The test suite still runs only above.
+  # Native Windows is experimental: the same Go and web tests, run with Git
+  # for Windows' Unix tools (sh, echo, true, ...) on PATH, as many tests use them.
   windows:
     runs-on: windows-latest
     steps:
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build
-        run: go build -o bin/ringmaster.exe ./cmd/ringmaster
-      - name: Starts
-        run: ./bin/ringmaster.exe --version
-      - name: Vet arm64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Git for Windows tools on PATH
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_PATH -Value "$env:ProgramFiles\Git\usr\bin"
+      - name: Go vet
+        run: go vet ./...
+      - name: Go vet (arm64)
         env:
           GOARCH: arm64
         run: go vet ./...
+      - name: Go tests
+        run: go test ./...
+      - name: Starts
+        run: |
+          go build -o bin/ringmaster.exe ./cmd/ringmaster
+          ./bin/ringmaster.exe --version
+      - name: Web tests
+        working-directory: web
+        run: |
+          npm ci
+          npm test
       - name: install.ps1 parses
         shell: pwsh
         run: |

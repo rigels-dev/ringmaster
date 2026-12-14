@@ -79,7 +79,7 @@ Keep your repositories in the Linux file system (`~/code/my-repo`), not under `/
 irm https://raw.githubusercontent.com/rigels-dev/ringmaster/main/install.ps1 | iex
 ```
 
-The script checks the download's SHA-256, installs to `%LOCALAPPDATA%\Programs\ringmaster` and adds its `bin` folder to your user PATH. You need [Git for Windows](https://git-scm.com/download/win) 2.38 or newer, and Node.js 22 or newer for the web UI. Acceptance commands run directly, not through a shell, so write them for Windows (`go test ./...`, `npm test`); a command such as `sh -c "…"` needs Git Bash's `sh` on your PATH.
+The script checks the download's SHA-256, installs to `%LOCALAPPDATA%\Programs\ringmaster` and adds its `bin` folder to your user PATH. You need [Git for Windows](https://git-scm.com/download/win) 2.38 or newer, and Node.js 22 or newer for the web UI. Acceptance commands run directly, not through a shell, so write them for Windows (`go test ./...`, `npm test`); a command such as `sh -c "…"` needs Git Bash's `sh` on your PATH. For Claude-subscription agents, install Claude Code with its native Windows installer: the `claude.cmd` that npm installs runs through `cmd.exe`, which can garble the long prompts and settings Ringmaster passes it. Antigravity's guard hook is written for `cmd.exe` on Windows and has had less testing there than on Linux and macOS.
 
 ## Quickstart
 

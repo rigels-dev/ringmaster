@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"ringmaster/internal/storage"
 )
 
 // archiveTaskArtifacts copies a task's report and attempt transcripts from its
@@ -61,5 +63,5 @@ func copyFile(from, to string) error {
 		os.Remove(tmp)
 		return err
 	}
-	return os.Rename(tmp, to)
+	return storage.ReplaceFile(tmp, to)
 }

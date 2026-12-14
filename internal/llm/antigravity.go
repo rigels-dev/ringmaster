@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -345,6 +346,16 @@ func agyWorkerSettings(allowed, disallowed []string) (string, error) {
 
 // shellQuote quotes s for sh -c, which agy runs hook commands with.
 func shellQuote(s string) string {
+	return shellQuoteFor(runtime.GOOS, s)
+}
+
+// shellQuoteFor quotes s for the shell that runs hook commands on goos:
+// single quotes for sh, double quotes for cmd.exe on Windows (where a path
+// cannot contain a double quote).
+func shellQuoteFor(goos, s string) string {
+	if goos == "windows" {
+		return `"` + s + `"`
+	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 

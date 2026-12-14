@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ringmaster/internal/testutil/fakecli"
 )
 
 // fakeAgy writes a stand-in agy that records its arguments, stdin, working
@@ -15,21 +17,30 @@ func fakeAgy(t *testing.T, output string) (path, record string) {
 	t.Helper()
 	dir := t.TempDir()
 	record = filepath.Join(dir, "record")
-	path = filepath.Join(dir, "agy")
+	rec := fakecli.Path(record)
+	// pwd -W gives Git for Windows' sh the C:/ form of the directory; elsewhere it fails and plain pwd runs
 	script := `#!/bin/sh
-if [ "$1" = "conversations" ]; then echo "$*" >> ` + record + `.cleaned; exit 0; fi
-for a in "$@"; do printf '%s\n' "$a"; done > ` + record + `.args
-cat > ` + record + `.stdin
-pwd > ` + record + `.pwd
-cat .agents/hooks.json > ` + record + `.hooks 2>/dev/null
+if [ "$1" = "conversations" ]; then echo "$*" >> ` + rec + `.cleaned; exit 0; fi
+for a in "$@"; do printf '%s\n' "$a"; done > ` + rec + `.args
+cat > ` + rec + `.stdin
+{ pwd -W 2>/dev/null || pwd; } > ` + rec + `.pwd
+cat .agents/hooks.json > ` + rec + `.hooks 2>/dev/null
 cat << 'EOF'
 ` + output + `
 EOF
 `
-	if err := os.WriteFile(path, []byte(script), 0755); err != nil {
-		t.Fatal(err)
+	return fakecli.Write(t, dir, "agy", script), record
+}
+
+// sameDir reports whether a and b name the same directory, however each is
+// spelled (a symlinked /tmp on macOS, C:/ and short names on Windows).
+func sameDir(a, b string) bool {
+	ai, err := os.Stat(a)
+	if err != nil {
+		return false
 	}
-	return path, record
+	bi, err := os.Stat(b)
+	return err == nil && os.SameFile(ai, bi)
 }
 
 func readRecord(t *testing.T, record, suffix string) string {
@@ -110,10 +121,8 @@ func TestAntigravityWorkerRun(t *testing.T) {
 		t.Errorf("stdin = %q", stdin)
 	}
 
-	if got := strings.TrimSpace(readRecord(t, record, ".pwd")); got != work {
-		if real, _ := filepath.EvalSymlinks(work); got != real {
-			t.Errorf("ran in %s, want the workspace %s", got, work)
-		}
+	if got := strings.TrimSpace(readRecord(t, record, ".pwd")); !sameDir(got, work) {
+		t.Errorf("ran in %s, want the workspace %s", got, work)
 	}
 
 	// The guard was in place during the run, and calls the gate with the policy
@@ -243,5 +252,14 @@ func TestNewProviderAntigravity(t *testing.T) {
 		if _, ok := NewProvider(typ, "", "").(*AntigravityClient); !ok {
 			t.Errorf("%s is not the Antigravity client", typ)
 		}
+	}
+}
+
+func TestShellQuoteFor(t *testing.T) {
+	if got := shellQuoteFor("linux", "/opt/it's/ringmaster"); got != `'/opt/it'\''s/ringmaster'` {
+		t.Errorf("linux: %s", got)
+	}
+	if got := shellQuoteFor("windows", `C:\Program Files\ringmaster\bin\ringmaster.exe`); got != `"C:\Program Files\ringmaster\bin\ringmaster.exe"` {
+		t.Errorf("windows: %s", got)
 	}
 }

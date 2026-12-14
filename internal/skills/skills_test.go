@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ringmaster/internal/testutil"
 )
 
 func writeSkill(t *testing.T, root, name, content string) string {
@@ -161,7 +163,7 @@ func TestSync(t *testing.T) {
 			t.Errorf("%s not copied: %v", file, err)
 		}
 	}
-	if info, err := os.Stat(filepath.Join(target, "deploy", "scripts", "check.sh")); err == nil && info.Mode().Perm()&0100 == 0 {
+	if info, err := os.Stat(filepath.Join(target, "deploy", "scripts", "check.sh")); err == nil && testutil.UnixPermissions() && info.Mode().Perm()&0100 == 0 {
 		t.Errorf("script lost its executable bit: %v", info.Mode())
 	}
 	for _, file := range []string{"deploy/huge.bin", "old-skill"} {

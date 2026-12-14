@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ringmaster/internal/testutil"
 )
 
 func TestResolvePathRejectsSiblingWithSharedPrefix(t *testing.T) {
@@ -37,13 +39,9 @@ func TestResolvePathRejectsSymlinkEscapes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Symlink(t, outside, filepath.Join(root, "link"))
 	// A dangling symlink: writing through it would create the file outside
-	if err := os.Symlink(filepath.Join(outside, "created.txt"), filepath.Join(root, "dangling")); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Symlink(t, filepath.Join(outside, "created.txt"), filepath.Join(root, "dangling"))
 
 	for _, rel := range []string{
 		"link",                 // existing target outside
@@ -67,9 +65,7 @@ func TestResolvePathWithSymlinkedRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := filepath.Join(base, "alias")
-	if err := os.Symlink(realRoot, root); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Symlink(t, realRoot, root)
 
 	for _, rel := range []string{"src/main.go", "src/new.go", "newdir/deep/file.go", "."} {
 		if _, err := ResolvePath(root, rel); err != nil {
@@ -97,9 +93,7 @@ func TestSearchDoesNotReadThroughSymlinksOutsideWorktree(t *testing.T) {
 	write(filepath.Join(root, "src", "real.txt"), "needle inside")
 	link := func(target, name string) {
 		t.Helper()
-		if err := os.Symlink(target, filepath.Join(root, name)); err != nil {
-			t.Fatal(err)
-		}
+		testutil.Symlink(t, target, filepath.Join(root, name))
 	}
 	link(filepath.Join(outside, "secret.txt"), "leak.txt")
 	link(filepath.Join(root, "src", "real.txt"), "alias.txt")
@@ -126,9 +120,7 @@ func TestSearchUnderSymlinkedRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := filepath.Join(base, "alias")
-	if err := os.Symlink(realRoot, root); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Symlink(t, realRoot, root)
 
 	ts := NewToolSet(root, nil)
 	for _, sub := range []string{"", "src"} {
