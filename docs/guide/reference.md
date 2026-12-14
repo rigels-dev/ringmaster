@@ -57,7 +57,7 @@ Releases are named `v{major}.{mid}.{minor}-{codename}`. Codenames are stars in a
 
 ## Requirements
 
-- Linux or macOS
+- Linux or macOS, or Windows through WSL 2 (see [Windows](../../README.md#windows))
 - git 2.38 or newer
 - Node.js 22 or newer for the web UI (the CLI does not need it)
 - Go 1.27 or newer, only to build from source

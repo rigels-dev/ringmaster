@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install Ringmaster on Linux or macOS.
+# Install Ringmaster on Linux or macOS (on Windows, run it inside WSL 2).
 #
 #   curl -fsSL https://raw.githubusercontent.com/rigels-dev/ringmaster/main/install.sh | sh
 #
@@ -21,7 +21,8 @@ fail() { printf 'ringmaster install: %s\n' "$*" >&2; exit 1; }
 case "$(uname -s)" in
   Linux) os=linux ;;
   Darwin) os=darwin ;;
-  *) fail "unsupported system $(uname -s); Ringmaster runs on Linux and macOS" ;;
+  MINGW* | MSYS* | CYGWIN*) fail "native Windows is not supported; install WSL 2 (wsl --install) and run this script inside it" ;;
+  *) fail "unsupported system $(uname -s); Ringmaster runs on Linux and macOS (and Windows through WSL 2)" ;;
 esac
 case "$(uname -m)" in
   x86_64 | amd64) arch=amd64 ;;

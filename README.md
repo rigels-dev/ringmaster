@@ -8,7 +8,7 @@
 
 Describe what you want built. Ringmaster plans it as a graph of tasks, gives each task to an AI worker in its own git worktree, runs real checks on the result, and merges only what passes into `main`. You watch, answer questions and approve from a web UI or the terminal.
 
-Current release: **v0.14.0-nunki** · Linux and macOS · MIT
+Current release: **v0.14.0-nunki** · Linux, macOS and Windows (WSL 2) · MIT
 
 <p align="center"><img src="docs/assets/screenshots/demo.gif" alt="A tour of a finished Ringmaster project: providers and agents, tasks, a worker's transcript, branches, logs and analytics" /></p>
 
@@ -53,6 +53,25 @@ The script downloads the latest release, checks its SHA-256 and links `ringmaste
 git clone https://github.com/rigels-dev/ringmaster.git && cd ringmaster
 make build web && ln -s "$PWD/bin/ringmaster" ~/.local/bin/ringmaster
 ```
+
+### Windows
+
+Ringmaster runs on Windows through WSL 2 (Windows Subsystem for Linux); there is no native Windows build yet. In PowerShell as administrator:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Restart if asked, open **Ubuntu** from the Start menu and create your Linux user. Then, inside Ubuntu:
+
+```bash
+sudo apt update && sudo apt install -y git curl
+curl -fsSL https://raw.githubusercontent.com/rigels-dev/ringmaster/main/install.sh | sh
+```
+
+For the web UI, install Node.js 22 or newer inside WSL as well (for example with [nvm](https://github.com/nvm-sh/nvm)); a Node.js installed on Windows is not used. If Ubuntu's git is older than 2.38, add the `ppa:git-core/ppa` repository and install git again.
+
+Keep your repositories in the Linux file system (`~/code/my-repo`), not under `/mnt/c/…`: worktrees and checks are much slower across the Windows boundary. The web UI opens in your Windows browser at http://localhost:2053, and VS Code's WSL extension can open the same folders. Agent CLIs such as `claude` or `agy` must also be installed and logged in inside WSL.
 
 ## Quickstart
 
