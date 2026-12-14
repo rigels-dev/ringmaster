@@ -44,7 +44,7 @@ If you installed npm packages through a mirror, run `make lockfile` before commi
 
 1. Branch from `main`, named for the change: `feat/…`, `fix/…`, `docs/…`, `test/…`, `refactor/…`, `chore/…`.
 2. Keep a pull request to one change, with tests for new behaviour or a fixed bug.
-3. Make sure `make test` and `make test-web` pass; CI runs them on Linux and macOS.
+3. Make sure `make test` and `make test-web` pass; CI runs them on Linux and macOS, and checks that the Windows build compiles and starts.
 4. Write commit messages in the conventional style (`fix: keep workers in their worktree`).
 5. Update the docs in `README.md` or `docs/guide/` when behaviour a user can see changes.
 

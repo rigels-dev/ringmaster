@@ -54,17 +54,21 @@ jobs:
         run: |
           # A release written by hand keeps its notes; only the files are added
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.tar.gz dist/*-checksums.txt --clobber
+            gh release upload "$TAG" dist/*.tar.gz dist/*.zip dist/*-checksums.txt --clobber
             exit 0
           fi
           # The notes are the tag's message, written by 'make bump' and 'make release'.
           # A tag without them (made by hand) gets GitHub's generated notes.
           git fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG" || true
           git tag -l --format='%(contents:body)' "$TAG" > notes.md
+          # Every release lists its downloads with their checksums, under the notes
+          scripts/download-table.sh "$TAG" "dist/ringmaster-$TAG-checksums.txt" > downloads.md
           if grep -q '[^[:space:]]' notes.md; then
-            gh release create "$TAG" dist/*.tar.gz dist/*-checksums.txt --title "$TAG" --notes-file notes.md
+            printf '\n' >> notes.md
+            cat downloads.md >> notes.md
+            gh release create "$TAG" dist/*.tar.gz dist/*.zip dist/*-checksums.txt --title "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" dist/*.tar.gz dist/*-checksums.txt --title "$TAG" --generate-notes
+            gh release create "$TAG" dist/*.tar.gz dist/*.zip dist/*-checksums.txt --title "$TAG" --generate-notes --notes-file downloads.md
           fi
 
       - name: Update the Homebrew tap

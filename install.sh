@@ -21,7 +21,7 @@ fail() { printf 'ringmaster install: %s\n' "$*" >&2; exit 1; }
 case "$(uname -s)" in
   Linux) os=linux ;;
   Darwin) os=darwin ;;
-  MINGW* | MSYS* | CYGWIN*) fail "native Windows is not supported; install WSL 2 (wsl --install) and run this script inside it" ;;
+  MINGW* | MSYS* | CYGWIN*) fail "this script is for Linux and macOS; on Windows, run it inside WSL 2, or use install.ps1 in PowerShell" ;;
   *) fail "unsupported system $(uname -s); Ringmaster runs on Linux and macOS (and Windows through WSL 2)" ;;
 esac
 case "$(uname -m)" in

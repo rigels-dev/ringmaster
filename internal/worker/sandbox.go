@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -132,6 +133,12 @@ var defaultPassEnv = []string{
 	"http_proxy", "https_proxy", "no_proxy", "all_proxy",
 	"SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE",
 	"CURL_CA_BUNDLE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG",
+	// Windows: without SystemRoot and PATHEXT many programs fail to start
+	"SystemRoot", "SystemDrive", "windir", "ComSpec", "PATHEXT", "OS",
+	"USERPROFILE", "USERNAME", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA",
+	"ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+	"CommonProgramFiles", "CommonProgramFiles(x86)", "CommonProgramW6432",
+	"NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "PSModulePath",
 }
 
 // sensitiveNameParts mark a variable as a likely credential. They only veto
@@ -157,9 +164,23 @@ func CommandEnv(passEnv []string) []string {
 	return env
 }
 
+// envNamesFoldCase is true where variable names are case-insensitive
+// (Windows lists PATH as "Path").
+var envNamesFoldCase = runtime.GOOS == "windows"
+
 func matchesEnvName(patterns []string, name string) bool {
+	return matchesEnvNameFold(patterns, name, envNamesFoldCase)
+}
+
+func matchesEnvNameFold(patterns []string, name string, fold bool) bool {
+	if fold {
+		name = strings.ToUpper(name)
+	}
 	for _, pattern := range patterns {
 		pattern = strings.TrimSpace(pattern)
+		if fold {
+			pattern = strings.ToUpper(pattern)
+		}
 		if prefix, ok := strings.CutSuffix(pattern, "*"); ok {
 			if prefix != "" && strings.HasPrefix(name, prefix) {
 				return true

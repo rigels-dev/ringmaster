@@ -208,3 +208,15 @@ func TestRunCmdUsesCommandEnv(t *testing.T) {
 		t.Errorf("run_cmd dropped a variable listed in pass_env:\n%s", out)
 	}
 }
+
+func TestMatchesEnvNameFoldsCaseOnWindows(t *testing.T) {
+	patterns := []string{"PATH", "SystemRoot", "LC_*"}
+	for _, name := range []string{"Path", "SYSTEMROOT", "lc_all"} {
+		if !matchesEnvNameFold(patterns, name, true) {
+			t.Errorf("%s should match when names fold case", name)
+		}
+		if matchesEnvNameFold(patterns, name, false) {
+			t.Errorf("%s should not match when names are case-sensitive", name)
+		}
+	}
+}
