@@ -12,7 +12,10 @@ import (
 // absolute path escapes, and symlink breakout.
 func ResolvePath(root, rel string) (string, error) {
 	cleanRel := filepath.Clean(rel)
-	if filepath.IsAbs(cleanRel) {
+	// On Windows "/etc/x" (rooted on the current drive) and "C:x" (relative to
+	// a drive) are not IsAbs, but neither is a path inside the workspace
+	if filepath.IsAbs(cleanRel) || filepath.VolumeName(cleanRel) != "" ||
+		strings.HasPrefix(cleanRel, string(filepath.Separator)) || strings.HasPrefix(rel, "/") {
 		return "", fmt.Errorf("absolute paths are not allowed: %s", rel)
 	}
 

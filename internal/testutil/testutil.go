@@ -4,7 +4,9 @@ package testutil
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -25,4 +27,14 @@ func Symlink(t testing.TB, oldname, newname string) {
 // Unix. Windows keeps only a read-only flag, so mode checks are skipped there.
 func UnixPermissions() bool {
 	return runtime.GOOS != "windows"
+}
+
+// FileURL is the file:// URL of a local path: file:///tmp/x on Unix, and
+// file:///C:/x on Windows, where "file://" + path would read C: as a host.
+func FileURL(path string) string {
+	p := filepath.ToSlash(path)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	return "file://" + p
 }

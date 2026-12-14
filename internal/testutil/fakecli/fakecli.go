@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -31,11 +32,22 @@ func Write(t testing.TB, dir, name, script string) string {
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("needs sh on PATH (Git for Windows: add its usr\\bin folder)")
 	}
+	return writeShimmed(t, dir, name, script)
+}
+
+// writeShimmed writes the script as <name>.sh beside a copy of the shim,
+// <name>.exe on Windows and <name> elsewhere, and returns the shim's path.
+func writeShimmed(t testing.TB, dir, name, script string) string {
+	t.Helper()
 	shim := buildShim(t)
-	if err := os.WriteFile(filepath.Join(dir, name+".sh"), []byte(script), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, name+".sh"), []byte(withArgsPrologue(script)), 0644); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, name+".exe")
+	exe := name
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	path := filepath.Join(dir, exe)
 	data, err := os.ReadFile(shim)
 	if err != nil {
 		t.Fatal(err)
@@ -44,6 +56,31 @@ func Write(t testing.TB, dir, name, script string) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// argsPrologue rebuilds "$@" from the files the shim wrote, one per
+// argument. $(...) drops trailing newlines, so each value is read with an x
+// after it, which is then cut off.
+const argsPrologue = `if [ -n "$FAKECLI_ARGS" ]; then
+set --
+fakecli_i=0
+while [ -e "$FAKECLI_ARGS/$fakecli_i" ]; do
+fakecli_v=$(cat "$FAKECLI_ARGS/$fakecli_i"; printf x)
+set -- "$@" "${fakecli_v%x}"
+fakecli_i=$((fakecli_i + 1))
+done
+unset fakecli_i fakecli_v
+fi
+`
+
+// withArgsPrologue puts argsPrologue after the script's #! line.
+func withArgsPrologue(script string) string {
+	if strings.HasPrefix(script, "#!") {
+		if i := strings.IndexByte(script, '\n'); i >= 0 {
+			return script[:i+1] + argsPrologue + script[i+1:]
+		}
+	}
+	return argsPrologue + script
 }
 
 // Path formats a file path for use inside a script: sh reads backslashes as
