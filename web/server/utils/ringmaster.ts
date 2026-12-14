@@ -18,7 +18,8 @@ export function ringmasterRoot(): string {
 }
 
 export function ringmasterBinPath(): string {
-  return process.env.RINGMASTER_BIN || path.join(ringmasterRoot(), 'bin', 'ringmaster')
+  const exe = process.platform === 'win32' ? 'ringmaster.exe' : 'ringmaster'
+  return process.env.RINGMASTER_BIN || path.join(ringmasterRoot(), 'bin', exe)
 }
 
 // Global fleet config (providers & agents). The launcher passes the path it

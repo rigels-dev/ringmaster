@@ -36,3 +36,27 @@ jobs:
         run: make test-web
       - name: Web build
         run: make web
+
+  # Windows builds are experimental: check that they compile and start, and
+  # that the PowerShell installer parses. The test suite still runs only above.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: go build -o bin/ringmaster.exe ./cmd/ringmaster
+      - name: Starts
+        run: ./bin/ringmaster.exe --version
+      - name: Vet arm64
+        env:
+          GOARCH: arm64
+        run: go vet ./...
+      - name: install.ps1 parses
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }

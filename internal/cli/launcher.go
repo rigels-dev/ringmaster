@@ -222,7 +222,7 @@ func StartWebUI(projectDir string, port int) error {
 
 	cmd := exec.CommandContext(ctx, "node", serverScript)
 	cmd.Dir = filepath.Dir(serverScript)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // Isolate into own process group so killpg terminates all child threads
+	isolateProcessGroup(cmd) // so stopping the web UI also stops everything node started
 	cmd.Env = append(os.Environ(),
 		fmt.Sprintf("PORT=%d", port),
 		fmt.Sprintf("NITRO_PORT=%d", port),
@@ -245,7 +245,7 @@ func StartWebUI(projectDir string, port int) error {
 	go func() {
 		<-ctx.Done()
 		if cmd.Process != nil {
-			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			killProcessGroup(cmd)
 		}
 	}()
 

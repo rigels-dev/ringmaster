@@ -57,10 +57,12 @@ Releases are named `v{major}.{mid}.{minor}-{codename}`. Codenames are stars in a
 
 ## Requirements
 
-- Linux or macOS
+- Linux or macOS, or Windows through WSL 2; native Windows builds are experimental (see [Windows](../../README.md#windows))
 - git 2.38 or newer
 - Node.js 22 or newer for the web UI (the CLI does not need it)
 - Go 1.27 or newer, only to build from source
 - Optional: the Claude Code CLI (`claude`, logged in) for Claude-subscription agents, Google Antigravity's CLI (`agy`, logged in) for Antigravity agents, and whatever your tasks' acceptance commands need (Docker, Python, …)
+
+On Windows, `install.ps1` accepts the same `RINGMASTER_VERSION`, `RINGMASTER_ARCHIVE` and `RINGMASTER_BASE_URL`, and `RINGMASTER_HOME` (default `%LOCALAPPDATA%\Programs\ringmaster`).
 
 The install script accepts `RINGMASTER_VERSION` (e.g. `v0.2.0-bellatrix`) to pick a release, and `RINGMASTER_HOME` / `RINGMASTER_BIN_DIR` to change where it installs (default `~/.local/share/ringmaster`, linked into `~/.local/bin`).
