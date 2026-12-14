@@ -268,7 +268,7 @@ func (ts *ToolSet) search(pattern, relPath string) string {
 		lines := strings.Split(string(content), "\n")
 		for lineNum, line := range lines {
 			if re.MatchString(line) {
-				matches = append(matches, fmt.Sprintf("%s:%d: %s", rel, lineNum+1, strings.TrimSpace(line)))
+				matches = append(matches, fmt.Sprintf("%s:%d: %s", filepath.ToSlash(rel), lineNum+1, strings.TrimSpace(line)))
 				if len(matches) >= 100 {
 					return filepath.SkipAll
 				}
