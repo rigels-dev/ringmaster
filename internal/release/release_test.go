@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"ringmaster/internal/remote"
+	"ringmaster/internal/testutil"
 )
 
 func git(t *testing.T, dir string, args ...string) string {
@@ -222,7 +223,7 @@ func TestPushReleaseSendsOnlyTheReleaseTag(t *testing.T) {
 	dir := project(t)
 	bare := filepath.Join(t.TempDir(), "remote.git")
 	git(t, filepath.Dir(bare), "init", "-q", "--bare", "-b", "main", bare)
-	if err := remote.SetURL(ctx, dir, "file://"+bare); err != nil {
+	if err := remote.SetURL(ctx, dir, testutil.FileURL(bare)); err != nil {
 		t.Fatal(err)
 	}
 	git(t, dir, "tag", "private-experiment")

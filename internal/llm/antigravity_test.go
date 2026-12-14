@@ -138,7 +138,7 @@ func TestAntigravityWorkerRun(t *testing.T) {
 		t.Fatalf("hooks.json during the run: %v", err)
 	}
 	gate := hooks[AgyHookName].PreToolUse
-	if len(gate) != 1 || gate[0].Matcher != "*" || !strings.HasPrefix(gate[0].Hooks[0].Command, `'/opt/ring master' 'agy-gate' '`) {
+	if len(gate) != 1 || gate[0].Matcher != "*" || !strings.HasPrefix(gate[0].Hooks[0].Command, shellQuote("/opt/ring master")+" "+shellQuote("agy-gate")+" ") {
 		t.Errorf("gate hook = %+v", gate)
 	}
 
@@ -146,7 +146,7 @@ func TestAntigravityWorkerRun(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(work, ".agents")); !os.IsNotExist(err) {
 		t.Errorf(".agents left in the workspace: %v", err)
 	}
-	policyPath := strings.Trim(strings.Fields(gate[0].Hooks[0].Command)[3], "'")
+	policyPath := strings.Trim(strings.Fields(gate[0].Hooks[0].Command)[3], `'"`)
 	if _, err := os.Stat(policyPath); !os.IsNotExist(err) {
 		t.Errorf("policy file left behind: %v", err)
 	}

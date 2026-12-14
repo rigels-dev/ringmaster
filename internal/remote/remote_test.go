@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ringmaster/internal/testutil"
 )
 
 func git(t *testing.T, dir string, args ...string) string {
@@ -48,7 +50,7 @@ func bareRemote(t *testing.T) (path, fileURL string) {
 	t.Helper()
 	path = filepath.Join(t.TempDir(), "remote.git")
 	git(t, filepath.Dir(path), "init", "-q", "--bare", "-b", "main", path)
-	return path, "file://" + path
+	return path, testutil.FileURL(path)
 }
 
 func states(st Status) map[string]string {
@@ -276,7 +278,7 @@ func TestPushNeverOverwritesTheRemote(t *testing.T) {
 func TestPushReportsAnUnreachableRemote(t *testing.T) {
 	ctx := context.Background()
 	dir := project(t)
-	if err := SetURL(ctx, dir, "file://"+filepath.Join(t.TempDir(), "missing.git")); err != nil {
+	if err := SetURL(ctx, dir, testutil.FileURL(filepath.Join(t.TempDir(), "missing.git"))); err != nil {
 		t.Fatal(err)
 	}
 	_, err := Push(ctx, dir, false)
