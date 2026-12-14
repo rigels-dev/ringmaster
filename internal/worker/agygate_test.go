@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"ringmaster/internal/llm"
+	"ringmaster/internal/testutil"
 )
 
 func agyCall(t *testing.T, name string, args map[string]any) []byte {
@@ -29,9 +30,7 @@ func TestDecideAgyTool(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A link inside the workspace that points out of it
-	if err := os.Symlink(outside, filepath.Join(work, "escape")); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Symlink(t, outside, filepath.Join(work, "escape"))
 	policy := llm.AgyPolicy{
 		WorkDir:            work,
 		AllowedCommands:    []string{"go test", "npm", "ls"},

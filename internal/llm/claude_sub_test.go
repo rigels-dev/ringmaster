@@ -7,11 +7,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ringmaster/internal/testutil/fakecli"
 )
 
 func TestClaudeSubscriptionMock(t *testing.T) {
 	tempDir := t.TempDir()
-	mockClaudePath := filepath.Join(tempDir, "claude")
 
 	script := `#!/bin/sh
 cat << 'EOF'
@@ -26,9 +27,7 @@ cat << 'EOF'
 }
 EOF
 `
-	if err := os.WriteFile(mockClaudePath, []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
+	mockClaudePath := fakecli.Write(t, tempDir, "claude", script)
 
 	client := &ClaudeSubscriptionClient{
 		CLIPath: mockClaudePath,
@@ -56,20 +55,17 @@ EOF
 func TestClaudeSubscriptionStreamsWorkerProgress(t *testing.T) {
 	tempDir := t.TempDir()
 	workDir := t.TempDir()
-	mockClaudePath := filepath.Join(tempDir, "claude")
 
 	script := `#!/bin/sh
 case "$*" in *stream-json*--verbose*) ;; *) echo "expected stream-json with --verbose: $*" >&2; exit 2;; esac
 echo '{"type":"system","subtype":"init"}'
-echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"` + workDir + `/go.mod"}}]}}'
+echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"` + fakecli.Path(workDir) + `/go.mod"}}]}}'
 echo '{"type":"user","message":{"content":[{"type":"tool_result","content":"module x"}]}}'
 echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"go test ./..."}}]}}'
 echo '{"type":"assistant","message":{"content":[{"type":"text","text":"All tests pass."}]}}'
 echo '{"type":"result","subtype":"success","is_error":false,"result":"Done.","stop_reason":"end_turn","total_cost_usd":0.0125,"usage":{"input_tokens":7,"cache_creation_input_tokens":100,"cache_read_input_tokens":900,"output_tokens":3}}'
 `
-	if err := os.WriteFile(mockClaudePath, []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
+	mockClaudePath := fakecli.Write(t, tempDir, "claude", script)
 
 	var events []ProgressEvent
 	client := &ClaudeSubscriptionClient{CLIPath: mockClaudePath}
@@ -118,14 +114,11 @@ func TestClaudeSubscriptionWorkerEnvironment(t *testing.T) {
 	tempDir := t.TempDir()
 	workDir := t.TempDir()
 	envDump := filepath.Join(tempDir, "env.txt")
-	mockClaudePath := filepath.Join(tempDir, "claude")
 	script := `#!/bin/sh
-env > ` + envDump + `
+env > ` + fakecli.Path(envDump) + `
 echo '{"type":"result","subtype":"success","is_error":false,"result":"Done.","stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}'
 `
-	if err := os.WriteFile(mockClaudePath, []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
+	mockClaudePath := fakecli.Write(t, tempDir, "claude", script)
 	client := &ClaudeSubscriptionClient{CLIPath: mockClaudePath}
 	run := func(req ChatRequest) string {
 		t.Helper()
@@ -165,14 +158,11 @@ echo '{"type":"result","subtype":"success","is_error":false,"result":"Done.","st
 func TestClaudeSubscriptionDeniesAlwaysAskCommands(t *testing.T) {
 	tempDir := t.TempDir()
 	argsFile := filepath.Join(tempDir, "args")
-	mockClaudePath := filepath.Join(tempDir, "claude")
 	script := `#!/bin/sh
-for a in "$@"; do printf '%s\n' "$a"; done > ` + argsFile + `
+for a in "$@"; do printf '%s\n' "$a"; done > ` + fakecli.Path(argsFile) + `
 echo '{"type":"result","subtype":"success","is_error":false,"result":"Done.","usage":{"input_tokens":1,"output_tokens":1}}'
 `
-	if err := os.WriteFile(mockClaudePath, []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
+	mockClaudePath := fakecli.Write(t, tempDir, "claude", script)
 	client := &ClaudeSubscriptionClient{CLIPath: mockClaudePath}
 	if _, err := client.Chat(context.Background(), "haiku", ChatRequest{
 		Messages:           []Message{{Role: "user", Content: "work"}},

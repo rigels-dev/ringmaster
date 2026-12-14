@@ -235,7 +235,15 @@ func EnsureRepoRoot(ctx context.Context, projectRoot string) error {
 	return fmt.Errorf("project %s is not a git repository; run 'ringmaster init' or 'git init' there", projectRoot)
 }
 
+// samePath reports whether a and b name the same file or directory, however
+// each is spelled: through a symlink (macOS /tmp), or on Windows with forward
+// slashes as git prints them, or as a short 8.3 name.
 func samePath(a, b string) bool {
+	if ia, err := os.Stat(a); err == nil {
+		if ib, err := os.Stat(b); err == nil {
+			return os.SameFile(ia, ib)
+		}
+	}
 	ra, errA := filepath.EvalSymlinks(a)
 	rb, errB := filepath.EvalSymlinks(b)
 	if errA != nil || errB != nil {

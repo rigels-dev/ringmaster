@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"ringmaster/internal/schemas"
+	"ringmaster/internal/testutil/fakecli"
 )
 
 func TestUnrunnableReason(t *testing.T) {
@@ -102,9 +103,7 @@ func TestMissingProgramIsUnrunnable(t *testing.T) {
 
 	bin := t.TempDir()
 	stub := "#!/bin/sh\necho \"The command 'docker' could not be found in this WSL 2 distro.\"\nexit 1\n"
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(stub), 0755); err != nil {
-		t.Fatal(err)
-	}
+	fakecli.Write(t, bin, "docker", stub)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	task := schemas.TaskSpec{ID: "T01", Acceptance: []string{"docker build -t shorty:test .", "ringmaster-no-such-program", "true"}}

@@ -19,12 +19,25 @@ func WriteJSONAtomic(path string, data any) error {
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}
 
-	tmpFile := fmt.Sprintf("%s.tmp.%d", path, os.Getpid())
-	if err := os.WriteFile(tmpFile, bytes, 0644); err != nil {
+	// A temp file of its own, so concurrent writers of one path never share it
+	tmp, err := os.CreateTemp(dir, filepath.Base(path)+".tmp.*")
+	if err != nil {
+		return fmt.Errorf("failed to create temp file in %s: %w", dir, err)
+	}
+	tmpFile := tmp.Name()
+	_, err = tmp.Write(bytes)
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Chmod(tmpFile, 0644) // CreateTemp makes it 0600
+	}
+	if err != nil {
+		_ = os.Remove(tmpFile)
 		return fmt.Errorf("failed to write temp file %s: %w", tmpFile, err)
 	}
 
-	if err := os.Rename(tmpFile, path); err != nil {
+	if err := ReplaceFile(tmpFile, path); err != nil {
 		_ = os.Remove(tmpFile)
 		return fmt.Errorf("failed to rename %s to %s: %w", tmpFile, path, err)
 	}
